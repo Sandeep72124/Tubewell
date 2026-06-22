@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model TubewellDevice {
+  id             String   @id @default(uuid())
+  deviceId       String   @unique
+  name           String
+  district       String?
+  location       String?
+  latitude       Float?
+  longitude      Float?
+  organizationId String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  data   TubewellData[]
+  faults TubewellFault[]
+
+  @@map("TubewellDevice")
+}
+
+model TubewellData {
+  id         String         @id @default(uuid())
+  deviceId   String
+  device     TubewellDevice @relation(fields: [deviceId], references: [deviceId])
+  flowRate   Float?
+  pressure   Float?
+  voltage    Float?
+  current    Float?
+  discharge  Float?
+  pumpStatus Boolean        @default(false)
+  rssi       Int?
+  timestamp  DateTime       @default(now())
+
+  @@index([deviceId, timestamp])
+  @@map("TubewellData")
+}
+
+model TubewellFault {
+  id          String         @id @default(uuid())
+  deviceId    String
+  device      TubewellDevice @relation(fields: [deviceId], references: [deviceId])
+  faultType   String
+  description String
+  severity    String         @default("WARNING")
+  resolved    Boolean        @default(false)
+  resolvedAt  DateTime?
+  timestamp   DateTime       @default(now())
+
+  @@index([deviceId, timestamp])
+  @@index([resolved])
+  @@map("TubewellFault")
+}
+// ADD THIS TO prisma/schema.prisma
+
+model TubewellSchedule {
+  id            String   @id @default(uuid())
+  deviceId      String
+  action        String   // "ON" | "OFF"
+  scheduledTime String   // "HH:MM" e.g. "06:30"
+  repeatDays    String   @default("[]") // JSON array e.g. "[1,2,3,4,5]"
+  label         String?
+  isActive      Boolean  @default(true)
+  lastRun       DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([deviceId, isActive])
+  @@map("TubewellSchedule")
+}
